@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.routes';
 import storesRoutes from './routes/stores.routes';
@@ -14,6 +15,9 @@ initSentry();
 
 const app = express();
 
+// Render/Railway ponen un proxy delante: necesario para que el rate limit vea la IP real
+app.set('trust proxy', 1);
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
@@ -29,7 +33,7 @@ app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
-    version: '1.0.0'
+    version: '1.1.0'
   });
 });
 

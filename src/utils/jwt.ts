@@ -18,3 +18,17 @@ export const verifyAccessToken = (token: string): { userId: string } => {
 export const verifyRefreshToken = (token: string): { userId: string } => {
   return jwt.verify(token, REFRESH_SECRET) as { userId: string };
 };
+
+// Token temporal para el segundo paso del login (2FA).
+// Usa un secreto distinto para que NO sirva como access token.
+const TWO_FA_SECRET = () => `${process.env.JWT_SECRET}::2fa`;
+
+export const generateTwoFactorToken = (userId: string): string => {
+  return jwt.sign({ userId, stage: '2fa' }, TWO_FA_SECRET(), { expiresIn: '10m' });
+};
+
+export const verifyTwoFactorToken = (token: string): { userId: string } => {
+  const decoded = jwt.verify(token, TWO_FA_SECRET()) as { userId: string; stage?: string };
+  if (decoded.stage !== '2fa') throw new Error('Token inválido');
+  return { userId: decoded.userId };
+};

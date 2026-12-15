@@ -17,11 +17,16 @@ model User {
   provider_id       String?
   push_token        String?
   biometric_enabled Boolean       @default(false)
+  phone              String?      @unique
+  two_factor_enabled Boolean      @default(false)
+  two_factor_method  String?
+  totp_secret        String?
   created_at        DateTime      @default(now())
   updated_at        DateTime      @updatedAt
   memberships       Membership[]
   stores_owned      Store[]       @relation("StoreOwner")
   redemptions_confirmed Redemption[] @relation("ConfirmedBy")
+  verification_codes VerificationCode[]
 }
 
 model Store {
@@ -110,4 +115,28 @@ model Redemption {
   membership       Membership @relation(fields: [membership_id], references: [id])
   reward           Reward     @relation(fields: [reward_id], references: [id])
   confirmed_by_user User?     @relation("ConfirmedBy", fields: [confirmed_by], references: [id])
+}
+
+// Códigos de un solo uso: recuperar contraseña y verificación en 2 pasos
+model VerificationCode {
+  id         String    @id @default(uuid())
+  user_id    String
+  purpose    String    // password_reset | 2fa_login | 2fa_setup
+  channel    String    // email | sms
+  code_hash  String
+  attempts   Int       @default(0)
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, purpose])
+}
+
+// CAPTCHA de imagen para el registro
+model Captcha {
+  id          String   @id @default(uuid())
+  answer_hash String
+  expires_at  DateTime
+  created_at  DateTime @default(now())
 }

@@ -3,18 +3,32 @@ import prisma from '../utils/prisma';
 import { AuthRequest } from '../middlewares/auth.middleware';
 
 export const updateProfile = async (req: AuthRequest, res: Response): Promise<void> => {
-  const { full_name, avatar_url, push_token } = req.body;
+  const { full_name, avatar_url, push_token, phone } = req.body;
+
+  if (phone && !/^\+[1-9]\d{7,14}$/.test(String(phone))) {
+    res.status(422).json({ error: 'VALIDATION_ERROR', message: 'Teléfono inválido. Usa formato +52XXXXXXXXXX', field: 'phone' });
+    return;
+  }
 
   try {
+    if (phone) {
+      const taken = await prisma.user.findFirst({ where: { phone: String(phone), NOT: { id: req.userId } } });
+      if (taken) {
+        res.status(409).json({ error: 'CONFLICT', message: 'Este teléfono ya está registrado.', field: 'phone' });
+        return;
+      }
+    }
+
     const user = await prisma.user.update({
       where: { id: req.userId },
       data: {
         ...(full_name && { full_name }),
         ...(avatar_url && { avatar_url }),
         ...(push_token && { push_token }),
+        ...(phone && { phone: String(phone) }),
         updated_at: new Date()
       },
-      select: { id: true, email: true, full_name: true, avatar_url: true }
+      select: { id: true, email: true, full_name: true, avatar_url: true, phone: true }
     });
     res.status(200).json({ user });
   } catch (e) {
@@ -48,7 +62,7 @@ export const getTransactionHistory = async (req: AuthRequest, res: Response): Pr
       select: { id: true }
     });
 
-    const membershipIds = memberships.map(m => m.id);
+    const membershipIds = memberships.map((m: { id: string }) => m.id);
 
     const transactions = await prisma.transaction.findMany({
       where: { membership_id: { in: membershipIds } },

@@ -9,5 +9,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to Railway
-        run: echo "Deploy automático via Railway desde GitHub"
+      - name: Deploy to Render
+        run: echo "Deploy automático via Render desde GitHub"
